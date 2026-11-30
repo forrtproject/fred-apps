@@ -1134,13 +1134,17 @@ table.dataTable tbody tr:hover > * {
 table.dataTable tbody tr.selected > *,
 table.dataTable tbody tr.selected,
 table.dataTable.display tbody tr.selected > .sorting_1,
-table.dataTable.order-column.stripe tbody tr.selected > .sorting_1 {
+table.dataTable.order-column.stripe tbody tr.selected > .sorting_1,
+table.dataTable.display > tbody > tr.selected:hover > *,
+table.dataTable.hover > tbody > tr.selected:hover > * {
   background-color: var(--primary-faint) !important;
   box-shadow: none !important;
   color: var(--text) !important;
 }
 
-table.dataTable tbody tr.selected > *:first-child {
+table.dataTable tbody tr.selected > *:first-child,
+table.dataTable.display > tbody > tr.selected:hover > *:first-child,
+table.dataTable.hover > tbody > tr.selected:hover > *:first-child {
   box-shadow: inset 3px 0 0 var(--primary) !important;
 }
 
@@ -1818,6 +1822,7 @@ div.dt-buttons > .dt-button:hover:not(.disabled) {
   .page-header a,
   .page-header .topbar-brand,
   .topbar-name .topbar-title,
+  .topbar-name h1,
   .topbar-name span,
   .footer-bar a {
     color: var(--print-fg) !important;

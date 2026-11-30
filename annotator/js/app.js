@@ -74,13 +74,15 @@ FReD.annotator = {
     // Show modal
     modal.classList.add('active');
 
-    // Handle close button
-    closeBtn?.addEventListener('click', () => {
+    // Handle close buttons ("Continue" and the × both respect "Don't show again")
+    const dismiss = () => {
       if (dontShowCheckbox?.checked) {
         localStorage.setItem(STORAGE_KEY, 'true');
       }
       modal.classList.remove('active');
-    });
+    };
+    closeBtn?.addEventListener('click', dismiss);
+    document.getElementById('welcome-x-btn')?.addEventListener('click', dismiss);
   },
 
   /**
@@ -345,6 +347,11 @@ FReD.annotator = {
     // Update content based on tab
     if (tabId === 'report') {
       this.updateReport();
+    }
+    // The outcome chart may have been drawn while its tab was hidden (fallback width)
+    if (tabId === 'selection') {
+      const chart = document.getElementById('outcome-chart');
+      if (chart?.data && window.Plotly) Plotly.Plots.resize(chart);
     }
   },
 

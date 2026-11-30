@@ -51,6 +51,7 @@ input[type="file"].form-control {
   color: var(--text-secondary);
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
+  overflow-wrap: anywhere;
 }
 
 .report-view h1 {
@@ -260,6 +261,25 @@ input[type="file"].form-control {
   }
 }
 
+/* Card headers with action buttons (Extracted DOIs, Replication Report) */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#btn-copy-dois {
+  margin-top: 0.75rem;
+}
+
+#welcome-modal .modal-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .card-header {
@@ -380,8 +400,7 @@ tr.shown td.details-control {
 
 .doi-lookup-section input[type="email"]:focus {
   border-color: var(--primary);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(133, 57, 83, 0.12);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .doi-lookup-section input[type="email"]::placeholder {

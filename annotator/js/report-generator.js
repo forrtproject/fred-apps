@@ -193,7 +193,7 @@ FReD.reportGenerator = {
         html += `
           <div style="display: flex; margin-bottom: 0.25rem;">
             <span style="flex-shrink: 0; width: 1.5em; font-weight: bold;">${symbol.html}</span>
-            <span style="flex: 1;">${retractedBadge}<strong>${originalDisplay}</strong></span>
+            <span style="flex: 1; min-width: 0; overflow-wrap: anywhere;">${retractedBadge}<strong>${originalDisplay}</strong></span>
           </div>
         `;
 
