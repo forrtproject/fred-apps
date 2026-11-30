@@ -60,7 +60,8 @@ FReD.annotator = {
    * Initialize welcome modal with "don't show again" functionality
    */
   initWelcomeModal() {
-    const STORAGE_KEY = 'flora-annotator-welcome-dismissed';
+    // Versioned key: the Atlas notice should reach users who dismissed the earlier welcome modal
+    const STORAGE_KEY = 'flora-annotator-welcome-dismissed-v2';
     const modal = document.getElementById('welcome-modal');
     const closeBtn = document.getElementById('welcome-close-btn');
     const dontShowCheckbox = document.getElementById('welcome-dont-show');

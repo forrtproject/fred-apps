@@ -254,6 +254,10 @@ Smith, J. (2020). Study title. Journal Name. https://doi.org/10.1234/example
           have been replicated and what the outcomes were. It uses data from the 
           <strong>FORRT Replication Database (FReD)</strong>, a comprehensive collection of replication studies in psychology and related fields.
         </p>
+        <div class="alert alert-info">
+          The <a href="https://forrt.org/flora-replication-atlas/" target="_blank" rel="noopener">FLoRA Replication Atlas</a> is now the main interface
+          for finding replications of studies in a reference list. The Annotator uses the same dataset, but it will not be maintained in the future.
+        </div>
 
         <h4>How to use:</h4>
         <ol>
@@ -287,6 +291,11 @@ Smith, J. (2020). Study title. Journal Name. https://doi.org/10.1234/example
         <button class="modal-close" onclick="document.getElementById('welcome-modal').classList.remove('active')">&times;</button>
       </div>
       <div class="modal-body">
+        <div class="alert alert-info">
+          <strong>Please use the <a href="https://forrt.org/flora-replication-atlas/" target="_blank" rel="noopener">FLoRA Replication Atlas</a></strong>
+          to find replications of the studies in a reference list. The Atlas is now the main interface for this.
+          The Annotator still works and uses the same dataset, but it will not be maintained in the future.
+        </div>
         <p>
           The <strong>FLoRA Annotator</strong> helps you identify which studies in a reference list, journal article or reading list 
           have been replicated and what the outcomes were.
@@ -303,7 +312,10 @@ Smith, J. (2020). Study title. Journal Name. https://doi.org/10.1234/example
           <input type="checkbox" id="welcome-dont-show">
           Don't show this again
         </label>
-        <button class="btn btn-primary" id="welcome-close-btn">Get Started</button>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button class="btn btn-secondary" id="welcome-close-btn">Continue to Annotator</button>
+          <a class="btn btn-primary" href="https://forrt.org/flora-replication-atlas/" target="_blank" rel="noopener">Open Replication Atlas</a>
+        </div>
       </div>
     </div>
   </div>
