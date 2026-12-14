@@ -2,8 +2,7 @@
  * FReD Static Apps - Success Criteria Definitions
  *
  * Mirrors the R implementation in replication_outcomes.R
- * Note: Client-side calculations are only for reference/validation.
- * The preprocessed JSON should have all outcomes pre-computed.
+ * Explorer assesses the selected alpha at runtime. Other consumers use the bundle.
  */
 
 window.FReD = window.FReD || {};
@@ -16,7 +15,7 @@ FReD.successCriteria = {
       label: 'Significance of Replication',
       shortLabel: 'Significance (Rep)',
       hasOSNotSignificant: true,
-      note: 'Replication success was assessed based on the statistical significance of the replication effect (using reported p-values, falling back to effect-size-derived p-values when unavailable or indeterminate) and whether its direction is consistent with the original effect. Replications that were significant and in the same direction as the original were considered as successes, while replications that were not significant or in the opposite direction were considered as failures.',
+      note: 'Both studies must be significant. A reversal counts as a failure when direction can be assessed. We double p-values identified as one-tailed and use two-sided tests from r and N when reported values are missing or inconclusive.',
       hasDynamicReversalNote: true
     },
     significance_agg: {
@@ -24,42 +23,42 @@ FReD.successCriteria = {
       label: 'Aggregated Significance',
       shortLabel: 'Aggregated Sig',
       hasOSNotSignificant: false,
-      note: 'Replication success was assessed based on the aggregation of effect sizes from the original and replication studies using a meta-analytic approach. Replications where the combined effect was significantly different from zero were considered as successes, while those where the combined effect was not significant were considered as failures.'
+      note: 'We pool correlations on Fisher’s z scale with weights N − 3. The two-sided interval must exclude zero in the original direction. A significant effect in the opposite direction counts as a reversal.'
     },
     consistency_ci: {
       id: 'consistency_ci',
       label: 'Consistency with CI',
       shortLabel: 'Consistency (CI)',
       hasOSNotSignificant: false,
-      note: 'Replication success was assessed based on whether the original effect size fell within the confidence interval of the replication effect size. Replications where the original effect size was within the confidence interval were considered as successes, while those where it was outside were considered as failures.'
+      note: 'The original effect must fall strictly inside the replication’s confidence interval.'
     },
     consistency_pi: {
       id: 'consistency_pi',
       label: 'Consistency with PI',
       shortLabel: 'Consistency (PI)',
       hasOSNotSignificant: false,
-      note: 'Replication success was assessed based on whether the replication effect size fell within the prediction interval derived from the original study and replication sample size. Replications within the prediction interval were considered as successes, while those outside the prediction interval were considered as failures.'
+      note: 'The replication effect must fall strictly inside the prediction interval based on the original effect and both sample sizes.'
     },
     homogeneity: {
       id: 'homogeneity',
       label: 'Homogeneity',
       shortLabel: 'Homogeneity',
       hasOSNotSignificant: false,
-      note: 'Replication success was assessed based on the homogeneity of the effects from the original and replication studies using a heterogeneity test (Q-test). Replications where the effects were homogeneous were considered as successes, while those that showed heterogeneity were considered as failures.'
+      note: 'The effects pass when Cochran’s Q test on Fisher’s z scale gives p ≥ α.'
     },
     homogeneity_significance: {
       id: 'homogeneity_significance',
       label: 'Homogeneity & Significance',
       shortLabel: 'Homog. & Sig',
       hasOSNotSignificant: true,
-      note: 'Replication success was assessed based on the combination of homogeneity and the significance of the effect sizes. Replications where the effects were homogeneous and jointly significantly different from zero were considered as successes, while those that were either not homogeneous or not significantly different from zero were considered as failures.'
+      note: 'The original effect must be significant in a two-sided test from r and N. Cochran’s Q must give p ≥ α and the pooled effect must be significant in the original direction. Both comparisons use Fisher’s z with weights N − 3.'
     },
     small_telescopes: {
       id: 'small_telescopes',
       label: 'Small Telescopes',
       shortLabel: 'Small Telescopes',
       hasOSNotSignificant: false,
-      note: 'Replication success was assessed based on whether the replication effect size was larger than the effect size that would have given the original study a power of 33%. Replications that met this criterion were considered as successes, while those that did not were considered as failures.'
+      note: 'In the original direction, the replication effect must reach the effect size that would give the original study 33% power in a one-sided test.'
     },
     reported_success: {
       id: 'reported_success',
@@ -254,9 +253,16 @@ FReD.successCriteria = {
   },
 
   /**
-   * Get outcome for a study based on pre-computed data
+   * Use live assessments in Explorer, retaining the static path for other apps.
    */
-  getOutcome(study, criterionId) {
+  getOutcome(study, criterionId, alpha = FReD.state?.get('alpha')) {
+    if (study && FReD.assessment) {
+      const value = FReD.assessment.assess(study, criterionId, alpha, {
+        coded: criterionId === 'significance_r',
+        checkDirection: study.direction_assessable !== false && study.es_o !== 0 && study.es_r !== 0
+      });
+      return { ...value, color: this.getColor(value.outcomeReport) };
+    }
     if (!study || !study.outcomes) {
       return { outcome: 'Not calculable', outcomeReport: 'Not calculable', color: this.colors['Not calculable'] };
     }
@@ -300,8 +306,7 @@ FReD.successCriteria = {
     if (r === null || r === undefined || n === null || n === undefined || r === '' || n === '') return null;
     const rNum = Number(r);
     const nNum = Number(n);
-    if (!Number.isFinite(rNum) || !Number.isFinite(nNum) || nNum <= 2 || Math.abs(rNum) > 1) return null;
-    if (Math.abs(rNum) === 1) return 0;
+    if (!Number.isFinite(rNum) || !Number.isFinite(nNum) || nNum <= 2 || Math.abs(rNum) >= 1) return null;
     const df = nNum - 2;
     const t = rNum * Math.sqrt(df / (1 - rNum * rNum));
     const x = df / (df + t * t);
@@ -381,19 +386,6 @@ FReD.successCriteria = {
   },
 
   /**
-   * Normal CDF approximation
-   */
-  _normalCDF(x) {
-    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
-    const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
-    const sign = x < 0 ? -1 : 1;
-    x = Math.abs(x) / Math.sqrt(2);
-    const t = 1 / (1 + p * x);
-    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-    return 0.5 * (1 + sign * y);
-  },
-
-  /**
    * Get all available criteria as array
    */
   getCriteriaList() {
@@ -404,7 +396,10 @@ FReD.successCriteria = {
    * Get criterion by ID
    */
   getCriterion(id) {
-    return this.criteria[id] || null;
+    const criterion = this.criteria[id];
+    if (!criterion || !FReD.assessment || id === 'reported_success') return criterion || null;
+    const alpha = FReD.state.get('alpha');
+    return { ...criterion, label: `${criterion.label}, α = ${alpha}` };
   },
 
   /**

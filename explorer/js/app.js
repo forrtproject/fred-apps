@@ -405,6 +405,15 @@ FReD.explorer = {
     if (criterionInfo && noteEl) {
       let noteHtml = `<strong>Note:</strong> ${criterionInfo.note}`;
 
+      if (criterion !== 'reported_success') {
+        const alpha = FReD.state.get('alpha');
+        const level = Number(((1 - alpha) * 100).toPrecision(10));
+        noteHtml += ` Assessment α = ${alpha}.`;
+        if (criterion === 'consistency_ci' || criterion === 'consistency_pi') {
+          noteHtml += ` The assessment uses a ${level}% interval.`;
+        }
+      }
+
       // Add dynamic reversal caveat for significance_r criterion
       if (criterionInfo.hasDynamicReversalNote && this.filteredStudies.length > 0) {
         const { successCount, nonAssessableCount } = FReD.successCriteria.countNonAssessableSuccesses(
@@ -929,25 +938,7 @@ FReD.explorer = {
    * 'ge (>)', 'e (=)', '"<"', '"="', '<', '>', 'l', 'g', 'le', 'ge', 'e') into display symbol.
    */
   parsePValueOperator(type) {
-    if (type == null) return '=';
-    const pt = String(type).trim().toLowerCase();
-    if (!pt) return '=';
-
-    // Check explicit symbolic operators first so strings like "ge (>=)", "ge (>)",
-    // "le (<=)", '"<"', and '"="' map unambiguously before matching letter codes.
-    if (pt.includes('>=')) return '≥';
-    if (pt.includes('<=')) return '≤';
-    if (pt.includes('>')) return '>';
-    if (pt.includes('<')) return '<';
-
-    // Fallback to letter codes when no symbolic operator is present
-    if (/\bge\b/.test(pt)) return '≥';
-    if (/\ble\b/.test(pt)) return '≤';
-    if (/\bg\b/.test(pt)) return '>';
-    if (/\bl\b/.test(pt)) return '<';
-    if (pt.includes('=') || /\be\b/.test(pt)) return '=';
-
-    return '=';
+    return FReD.assessment.operator(type) || '=';
   },
 
   /**
@@ -1004,29 +995,17 @@ FReD.explorer = {
   },
 
   /**
-   * Check whether a coded p-value is indeterminate at alpha = 0.05
-   * (e.g., p < 0.10, p <= 0.72, or p > 0.01)
-   */
-  isCodedPValueIndeterminate(value, type, alpha = 0.05) {
-    if (value == null || value === '') return true;
-    const numValue = Number(value);
-    if (!Number.isFinite(numValue)) return true;
-    const symbol = this.parsePValueOperator(type);
-    if ((symbol === '<' || symbol === '≤') && numValue > alpha) return true;
-    if ((symbol === '>' || symbol === '≥') && numValue < alpha) return true;
-    return false;
-  },
-
-  /**
    * Format study p-value with fallback to ES-derived p-value when coded p-value is absent or indeterminate
    */
-  formatStudyPValue(codedValue, codedType, computedValue) {
-    const coded = this.formatCodedPValue(codedValue, codedType);
+  formatStudyPValue(codedValue, codedType, computedValue, tails) {
+    let coded = this.formatCodedPValue(codedValue, codedType);
     const computed = this.formatCodedPValue(computedValue, '=');
     if (coded === 'N/A') {
       return computed !== 'N/A' ? `${computed} (computed)` : 'N/A';
     }
-    if (computed !== 'N/A' && this.isCodedPValueIndeterminate(codedValue, codedType)) {
+    if (FReD.assessment.oneTailed(tails)) coded += ' (one-tailed)';
+    const sig = FReD.assessment.codedSignificance(codedValue, codedType, tails, FReD.state.get('alpha'));
+    if (computed !== 'N/A' && sig === null) {
       return `${coded} (computed: ${computed})`;
     }
     return coded;
@@ -1152,14 +1131,14 @@ FReD.explorer = {
           <div>
             <h5 style="margin: 0 0 0.5rem 0; color: var(--primary);">Statistics</h5>
             <table style="font-size: 0.875rem;">
-              <tr><td style="padding-right: 1rem;"><strong>Original p-value:</strong></td><td>${this.formatStudyPValue(study.pval_value_o, study.pval_type_o, study.p_o)}</td></tr>
-              <tr><td><strong>Replication p-value:</strong></td><td>${this.formatStudyPValue(study.pval_value_r, study.pval_type_r, study.p_r)}</td></tr>
+              <tr><td style="padding-right: 1rem;"><strong>Original p-value:</strong></td><td>${this.formatStudyPValue(study.pval_value_o, study.pval_type_o, study.p_o, study.pval_tails_o)}</td></tr>
+              <tr><td><strong>Replication p-value:</strong></td><td>${this.formatStudyPValue(study.pval_value_r, study.pval_type_r, study.p_r, study.pval_tails_r)}</td></tr>
               <tr><td><strong>Power:</strong></td><td>${FReD.utils.formatNumber(study.power_r, 2) || 'N/A'}</td></tr>
               <tr><td><strong>Outcome (${FReD.utils.escapeHtml(criterionLabel)}):</strong></td><td>${FReD.utils.capFirstLetter(outcomeReport || 'Not calculable')}</td></tr>
             </table>
           </div>
           <div>
-            <h5 style="margin: 0 0 0.5rem 0; color: var(--primary);">Confidence Intervals</h5>
+            <h5 style="margin: 0 0 0.5rem 0; color: var(--primary);">95% Confidence Intervals</h5>
             <table style="font-size: 0.875rem;">
               <tr><td style="padding-right: 1rem;"><strong>Original CI:</strong></td><td>${formatCI(study.ci_lower_o, study.ci_upper_o)}</td></tr>
               <tr><td><strong>Replication CI:</strong></td><td>${formatCI(study.ci_lower_r, study.ci_upper_r)}</td></tr>
