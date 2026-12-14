@@ -16,6 +16,7 @@ FReD.state = {
     minPower: 0.05,
     keepMissingPower: true,
     criterion: 'significance_r',
+    alpha: 0.05,
     search: '',
     tab: 'overview'
   },
@@ -70,6 +71,8 @@ FReD.state = {
     if (params.criterion && FReD.successCriteria.criteria[params.criterion]) {
       this.current.criterion = params.criterion;
     }
+    const alpha = Number(params.alpha);
+    if (FReD.assessment.validAlpha(alpha, this.current.criterion)) this.current.alpha = alpha;
     if (params.search) {
       this.current.search = params.search;
     }
@@ -89,6 +92,7 @@ FReD.state = {
       power: this.current.minPower !== this.defaults.minPower ? this.current.minPower : null,
       keepMissingPower: this.current.keepMissingPower !== this.defaults.keepMissingPower ? 'false' : null,
       criterion: this.current.criterion,  // Always show criterion for transparency
+      alpha: this.current.alpha !== this.defaults.alpha ? this.current.alpha : null,
       search: this.current.search !== this.defaults.search ? this.current.search : null,
       tab: this.current.tab !== this.defaults.tab ? this.current.tab : null
     };
@@ -109,7 +113,12 @@ FReD.state = {
   set(keyOrObj, value) {
     const changes = typeof keyOrObj === 'string'
       ? { [keyOrObj]: value }
-      : keyOrObj;
+      : { ...keyOrObj };
+
+    const criterion = changes.criterion ?? this.current.criterion;
+    if (!FReD.assessment.validAlpha('alpha' in changes ? changes.alpha : this.current.alpha, criterion)) {
+      changes.alpha = this.defaults.alpha;
+    }
 
     let hasChanges = false;
     let tabChanged = false;

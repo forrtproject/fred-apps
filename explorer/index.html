@@ -100,7 +100,7 @@
 
           <!-- Minimum Power -->
           <div class="form-group">
-            <label class="form-label" for="minpower">Minimum Power</label>
+            <label class="form-label" for="minpower">Minimum Power (α = 0.05)</label>
             <input type="range" id="minpower" class="form-range" min="0.05" max="0.99" step="0.01" value="0.05" aria-valuetext="5%">
             <div class="range-value" id="minpower-value">5%</div>
             <label class="power-missing-toggle" for="keep-missing-power">
@@ -126,6 +126,13 @@
               <option value="small_telescopes">Small Telescopes</option>
               <option value="reported_success">Reported Success</option>
             </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="alpha">Significance level (α)</label>
+            <input class="form-control" id="alpha" type="number" step="any" required
+                   value="0.05" aria-describedby="alpha-help">
+            <small id="alpha-help" aria-live="polite"></small>
           </div>
 
           <!-- Source - hidden until proper source data is available -->
@@ -183,7 +190,7 @@
             <div class="card-body">
               <div class="plot-container" id="scatterplot"></div>
               <p class="rug-legend" id="scatterplot-rug-legend">
-                Rug plots: <span class="rug-legend-yes">plum</span> = significant, <span class="rug-legend-no">grey</span> = not significant
+                Rug plots (computed p &lt; <span id="rug-alpha">0.05</span>): <span class="rug-legend-yes">plum</span> = significant, <span class="rug-legend-no">grey</span> = not significant
               </p>
             </div>
           </div>
@@ -305,12 +312,12 @@
         <p>FReD supports multiple criteria for assessing replication success:</p>
         <ul>
           <li><strong>Significance of Replication:</strong> Whether the replication effect is statistically significant in the same direction.</li>
-          <li><strong>Aggregated Significance:</strong> Whether the meta-analytic combination of original and replication is significant.</li>
+          <li><strong>Aggregated Significance:</strong> Whether the pooled effect is significant in the original direction.</li>
           <li><strong>Consistency with CI:</strong> Whether the original effect falls within the replication's confidence interval.</li>
           <li><strong>Consistency with PI:</strong> Whether the replication falls within the prediction interval.</li>
           <li><strong>Homogeneity:</strong> Whether original and replication effects are statistically homogeneous.</li>
           <li><strong>Homogeneity & Significance:</strong> Combined assessment of homogeneity and significance.</li>
-          <li><strong>Small Telescopes:</strong> Whether the replication exceeds the effect giving 33% power to the original.</li>
+          <li><strong>Small Telescopes:</strong> Whether the replication reaches the directional threshold for 33% power in the original study.</li>
           <li><strong>Reported Success:</strong> The outcome as reported in the replication study.</li>
         </ul>
 
@@ -404,6 +411,7 @@
   <script src="../shared/js/success-criteria.js"></script>
   <script src="../shared/js/data-loader.js"></script>
   <script src="../shared/js/charts.js"></script>
+  <script src="js/assessment.js"></script>
   <script src="js/state.js"></script>
   <script src="js/filters.js"></script>
   <script src="js/column-config.js"></script>

@@ -25,6 +25,7 @@ FReD.filters = {
       minPowerValue: document.getElementById('minpower-value'),
       keepMissingPower: document.getElementById('keep-missing-power'),
       powerFilterNote: document.getElementById('power-filter-note'),
+      alpha: document.getElementById('alpha'),
       criterionSelect: document.getElementById('success-criterion'),
       // Support both old radio buttons and new dropdown
       criterionRadios: document.querySelectorAll('input[name="criterion"]'),
@@ -83,6 +84,19 @@ FReD.filters = {
         FReD.state.set('keepMissingPower', e.target.checked);
       });
     }
+
+    this.elements.alpha.addEventListener('change', e => {
+      const input = e.target;
+      const criterion = FReD.state.get('criterion');
+      if (FReD.assessment.validAlpha(input.valueAsNumber, criterion)) {
+        FReD.state.set('alpha', input.valueAsNumber);
+      } else {
+        input.setCustomValidity(document.getElementById('alpha-help').textContent);
+        input.reportValidity();
+        input.value = FReD.state.get('alpha');
+        input.setCustomValidity('');
+      }
+    });
 
     // Criterion dropdown (new design)
     if (this.elements.criterionSelect) {
@@ -152,6 +166,15 @@ FReD.filters = {
    * Apply state to UI elements
    */
   applyState(state) {
+    const alpha = this.elements.alpha;
+    alpha.value = state.alpha;
+    alpha.disabled = state.criterion === 'reported_success';
+    const limit = state.criterion === 'small_telescopes' ? 0.33 : 1;
+    document.getElementById('alpha-help').textContent = alpha.disabled
+      ? 'Reported Success does not use α.'
+      : `Enter a value above 0 and below ${limit}.`;
+    document.getElementById('rug-alpha').textContent = state.alpha;
+
     // Search
     if (this.elements.search.value !== state.search) {
       this.elements.search.value = state.search || '';
@@ -270,6 +293,7 @@ FReD.filters = {
       minPower: parseFloat(this.elements.minPower.value),
       keepMissingPower: this.elements.keepMissingPower ? this.elements.keepMissingPower.checked : true,
       search: this.elements.search.value,
+      alpha: FReD.state.get('alpha'),
       criterion
     };
   },

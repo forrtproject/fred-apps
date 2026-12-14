@@ -149,14 +149,15 @@ FReD.charts.scatterplot = {
       summary: `Original vs. replication effect sizes for ${validStudies.length.toLocaleString('en-GB')} of ${studies.length.toLocaleString('en-GB')} selected effects with numeric effect sizes (${criterionLabel}).`
     };
 
+    const alpha = FReD.state.get('alpha');
     const bottomRugData = [];
     const leftRugData = [];
     validStudies.forEach(s => {
       if (s.p_o != null && !isNaN(s.p_o)) {
-        bottomRugData.push([Number(s.es_o), bottomRugY, s.p_o < 0.05 ? 1 : 0]);
+        bottomRugData.push([Number(s.es_o), bottomRugY, s.p_o < alpha ? 1 : 0]);
       }
       if (s.p_r != null && !isNaN(s.p_r)) {
-        leftRugData.push([leftRugX, Number(s.es_r), s.p_r < 0.05 ? 1 : 0]);
+        leftRugData.push([leftRugX, Number(s.es_r), s.p_r < alpha ? 1 : 0]);
       }
     });
 
